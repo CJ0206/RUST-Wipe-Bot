@@ -1,4 +1,4 @@
-# Rust Wipe Countdown Discord Webhook
+# Rust Wipe Countdown Discord Webhook <a href='https://ko-fi.com/christianjameswatkins' target='_blank'><img height='35' align='right' style='border:0px;height:46px;' src='https://storage.ko-fi.com/cdn/kofi1.png?v1' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 A small Python script that posts a Discord message counting down to the **next Rust monthly force wipe**, and keeps that one message up to date.
 
