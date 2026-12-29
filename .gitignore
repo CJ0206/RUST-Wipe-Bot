@@ -1,0 +1,8 @@
+# Private or specific to one install
+.env
+message.json
+message.tmp
+*.log
+
+__pycache__/
+.venv/

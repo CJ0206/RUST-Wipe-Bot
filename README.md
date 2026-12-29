@@ -1,133 +1,106 @@
 # Rust Wipe Countdown Discord Webhook
 
-A lightweight Python script that automatically posts or updates a Discord embed showing the **next Rust monthly wipe**, including:
+A small Python script that posts a Discord message counting down to the **next Rust monthly force wipe**, and keeps that one message up to date.
 
-- A DST‑safe UK timestamp (auto‑adjusts GMT/BST)
-- A relative timestamp (`in 3 weeks`, `in 2 days`, etc.)
-- A dynamic colour indicator (green/yellow/red)
-- A 10‑segment emoji progress bar
-- A “Last updated” footer timestamp
-- Automatic create/edit mode for Discord webhooks
-
-Perfect for Rust community servers that want a clean, automated countdown updated via cron.
-
----
-
-## How It Works
-
-The script calculates the **first Thursday of next month** — the official Rust wipe day — and sets the wipe time to **19:00 UK time**.
-
-### DST‑Safe Date Handling
-
-The script uses:
-
-- `pytz.timezone("Europe/London")`
-- `tz.localize(...)`
-- UTC conversion only when generating the UNIX timestamp
-
-This ensures the embed always shows **19:00 UK time**, even when the UK switches between GMT and BST.
-
-### Dynamic Colour Logic
-
-The embed colour changes based on how many days remain:
-
-| Days Left | Colour | Meaning |
-|----------|--------|---------|
-| > 7      | Green  | Plenty of time |
-| 3–7      | Yellow | Getting close |
-| < 3      | Red    | Imminent wipe |
-
-### Emoji Progress Bar
-
-The script calculates the time between:
-
-- **Last wipe** (previous first Thursday @ 19:00)
-- **Next wipe**
-
-Then fills a 10‑segment bar with:
-
-- 🟩 (green)
-- 🟨 (yellow)
-- 🟥 (red)
-
-depending on how close the wipe is.
-
-Example:
-🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ 30%
-
-
-### Webhook Create/Edit
-
-The script supports two modes:
-
-- `"create"` — posts a new message  
-- `"edit"` — updates an existing message using its ID  
-
-This allows you to run the script via cron without spamming your channel.
-
----
-
-## Configuration
-
-Before running the script, update the following fields:
-
-```python
-WEBHOOK_URL = ""
-MODE = "create"
-MESSAGE_ID = ""
-```
-
-### 1. WEBHOOK_URL
-Paste your Discord webhook URL:
-```WEBHOOK_URL = "https://discord.com/api/webhooks/XXXX/XXXX"```
-
-### 2. MODE
-- First run:
-  ```MODE = "create"```
-- After the message is created, copy its ID and switch to:
-  ```MODE = "edit"```
-
-### 3. MESSAGE_ID
-Only required in edit mode.
-
-Right‑click the message → Copy Message Link → extract the ID at the end.
-
-Example:
-```https://discord.com/channels/.../1555000080555554444```
-
-So:
-```MESSAGE_ID = "1555000080555554444"```
-
-## Installation
-Install dependencies:
-```pip install requests pytz```
-
-## Running the Script
-Manual Run:
-```python updater.py```
-
-Cron Automation (Recommended)
-Example: update every hour
-```0 * * * * /usr/bin/python3 /home/pi/discord-bot/updater.py```
-
-## File Overview
-
-| Function | Purpose |
-|----------|--------|
-| next_first_thursday() | Calculates next Rust wipe date/time (DST‑safe) |
-| get_dynamic_color() | Chooses embed colour based on days remaining |
-| build_progress_bar() | Generates emoji progress bar |
-| create_message() | Sends a new webhook message |
-| edit_message() | Updates an existing webhook message |
-| Main block | Chooses create/edit mode and sends the embed |
-
-## Example Output
+- The wipe date and time, shown in each viewer's own time zone
+- A relative countdown (`in 3 weeks`, `in 2 days`)
+- A colour that changes as the wipe gets closer
+- A 10-segment progress bar
+- When it was last updated
 
 ```
 Next server wipe:
-Thursday, 4 June 2026 19:00
-Relative: in a month
+Thursday, 7 January 2027 19:00
+Relative: in 9 days
 
-🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 20%
-Last updated: 2026-05-07 20:47:27
+🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ 73%
+Last updated • Today at 12:00
 ```
+
+## Setup
+
+You need Python 3.9 or newer.
+
+**1. Get the files** and open a terminal in their folder.
+
+**2. Install the one dependency:**
+
+```
+pip install -r requirements.txt
+```
+
+On a Raspberry Pi or Debian, if `pip` says the environment is externally managed, use `sudo apt install python3-requests` instead.
+
+**3. Create a webhook** in Discord: Channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL.
+
+**4. Copy `.env.example` to `.env`** and paste the URL in:
+
+```
+WEBHOOK_URL=https://discord.com/api/webhooks/XXXX/XXXX
+```
+
+> **Keep the webhook URL private.** Anyone who has it can post in your channel. Git ignores `.env`, but uploading files through the GitHub website does not, so never upload it there. If the URL ever gets out, delete the webhook in Discord and make a new one.
+
+**5. Run it:**
+
+```
+python3 updater.py
+```
+
+The first run posts the message and saves its ID in `message.json`. Every run after that edits the same message. If the message is deleted, the next run posts a new one.
+
+**6. Run it every hour.** Open `crontab -e` and add this line, with your own path:
+
+```
+0 * * * * /usr/bin/python3 /home/pi/discord-bot/updater.py >> /home/pi/discord-bot/updater.log 2>&1
+```
+
+## Upgrading from the older version
+
+1. Note the `WEBHOOK_URL` and `MESSAGE_ID` from your old `updater.py`.
+2. Replace the files, then put both values in `.env`. With `MESSAGE_ID` set, the bot carries on with your existing message.
+3. `MODE` is no longer needed.
+
+## Settings
+
+| Setting | Needed | Purpose |
+|---|---|---|
+| `WEBHOOK_URL` | Yes | Your Discord webhook. To post in a thread, add `?thread_id=` and the thread's ID to the end. |
+| `MESSAGE_ID` | No | A message this webhook has already posted, to keep using it. It is the number at the end of the message link. |
+
+They can also be set as environment variables, which take priority over `.env`.
+
+## How it works
+
+**The date.** Rust force wipes on the first Thursday of every month at 19:00 UK time. The bot shows this month's wipe until it happens, then moves on to next month's. It follows the change between GMT and BST.
+
+**The colour** depends on the whole days left:
+
+| Days left | Colour |
+|---|---|
+| More than 7 | Green |
+| 3 to 7 | Yellow |
+| Fewer than 3 | Red |
+
+**The progress bar** fills up from the last wipe to the next one.
+
+## If something goes wrong
+
+Errors are printed (and go to `updater.log` with the cron line above), and the script ends with exit code 1. The webhook URL is never printed.
+
+| Message | What to do |
+|---|---|
+| `WEBHOOK_URL is not set` | Check that `.env` is in the same folder as `updater.py`. |
+| `Could not reach Discord` | Usually temporary. The next run tries again. |
+| `Discord refused the update (HTTP 404 …)` | The webhook has probably been deleted. Make a new one. |
+| `Could not write …` | The user running the script needs to be able to write to its folder. |
+
+To start again with a new message, delete `message.json` and clear `MESSAGE_ID`.
+
+## Tests
+
+```
+python3 -m unittest discover tests
+```
+
+Nothing is sent to Discord.
